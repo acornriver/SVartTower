@@ -97,7 +97,7 @@ async function setup(search) {
     selectMobileEar('BCDEFGHJKL');
     assert.equal(player.paused, false);
     assert.equal(trackIndex, 0);
-    assert.equal(player.src, 'mobile/audio/water-road.m4a');
+    assert.equal(player.src, 'mobile/audio/wonwoori.m4a');
     assert.equal(get('mix-control').hidden, true);
     player.currentTime = 17;
     const pinned = selected;
@@ -250,7 +250,7 @@ async function setup(search) {
     for (const code of ['IWS-RLF(7.9k/6)','IWS-RLF(20.1k/6)','XXX-XXX']) assert.equal(parseMobileCode(code), null);
     assert.equal(parseMobileCode(' iws rlf ').code, 'IWS-RLF');
   `);
-  for (const file of ['water-road','car','walk-stair','water','train-go','car-move']) assert(fs.existsSync('mobile/audio/' + file + '.m4a'));
+  for (const file of ['wonwoori','car','walk-stair','water','train-go','car-move']) assert(fs.existsSync('mobile/audio/' + file + '.m4a'));
   assert(!html.includes('id="track"') && !html.includes('id="ears"') && !html.includes('animal-chips'));
   console.log('PASS stale play/pause promises, translations, invalid codes, retry reload, interrupted audio, metadata reset, paused buffering, self QR, draft cancel, stable native picker, tap playback, six-track sequence, QR profile, stable comparison, unity mixing, code editing, autoplay retry and DOM bindings');
 })().catch(error => { console.error(error); process.exitCode = 1; });
