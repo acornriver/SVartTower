@@ -31,76 +31,69 @@
   </header>
   <main>
     <div class="page-title">
-      <p class="eyebrow" data-i18n="eyebrow">Cochlea Tower</p>
       <h1 data-i18n="title">청감 타워</h1>
-      <a class="text-link" href="#own"><span data-i18n="ownLink">내 달팽이</span> <span aria-hidden="true">↓</span></a>
+      <button id="open-own" class="text-button" type="button" aria-haspopup="dialog">
+        <span data-i18n="ownLink">내 달팽이</span><span id="own-badge"></span>
+      </button>
     </div>
-    <section id="explore" class="explore" aria-label="청감 타워 둘러보기" data-i18n-aria="exploreAria">
-      <div class="tower-frame">
-        <div class="scale" aria-hidden="true"><span><b>20 kHz</b><span data-i18n="high">높은 소리</span></span><i></i><span><b>20 Hz</b><span data-i18n="low">낮은 소리</span></span></div>
-        <div id="stage" aria-label="회전하는 청감 타워" data-i18n-aria="towerAria" aria-describedby="tower-help"></div>
-        <p id="tower-help"><span aria-hidden="true">↔</span> <span data-i18n="towerHelp">좌우로 돌리고 달팽이를 눌러보세요.</span></p>
+    <section id="explore" aria-label="청감 타워 둘러보기" data-i18n-aria="exploreAria">
+      <div id="stage" data-i18n-aria="towerAria" aria-label="회전하는 청감 타워" aria-describedby="tower-help"></div>
+      <div class="tower-caption">
+        <p id="tower-help" data-i18n="towerHelp">달팽이를 누르면 그 귀로 음악이 시작돼요.</p>
+        <label class="accessible-picker"><span data-i18n="pickEar">귀 고르기</span>
+          <select id="ear-picker" aria-label="귀 고르기" data-i18n-aria="pickEar"></select>
+        </label>
       </div>
-      <p id="feed-status" class="muted" role="status">타워에 도착한 달팽이를 불러오는 중이에요.</p>
-      <details id="ear-picker" open>
-        <summary data-i18n="pick">동물별로 귀 고르기</summary>
-        <div id="animal-chips" class="animal-chips" role="group" aria-label="동물로 고르기" data-i18n-aria="chipsLabel"></div>
-        <div id="ears" class="ear-grid" aria-label="도착한 달팽이" data-i18n-aria="earsLabel"></div>
-      </details>
+      <p id="feed-status" class="muted" role="status"></p>
     </section>
-    <section id="own" class="own" aria-labelledby="own-title">
-      <h2 id="own-title" data-i18n="ownTitle">내 달팽이</h2>
-      <form id="code-form">
-        <label for="ear-code" data-i18n="codeLabel">청감 코드</label>
-        <div class="input-row">
-          <input id="ear-code" type="text" placeholder="IWS-RLF" maxlength="32"
-            autocomplete="off" autocapitalize="characters" spellcheck="false"
-            aria-describedby="code-help code-status">
-          <button type="submit" data-i18n="apply">적용</button>
+    <section id="listen" class="listening" aria-labelledby="listen-title" hidden>
+      <div class="listening-head">
+        <canvas id="selected-preview" width="220" height="124" aria-hidden="true"></canvas>
+        <div class="selected-info">
+          <p id="listen-title" data-i18n="listenTitle">청각 다변화 장치</p>
+          <h2 id="selected-name"></h2>
+          <p id="selected-code"></p>
         </div>
-        <p id="code-help" class="muted" data-i18n="codeHelp">영문만 입력해도 달팽이가 나타나요. 예시 IWS-RLF(13.2k/6)</p>
-        <p id="code-status" class="muted" role="status" hidden></p>
-      </form>
-      <figure id="own-specimen" class="specimen" hidden>
-        <canvas id="own-preview" class="own-preview" width="440" height="248"
-          role="img" aria-label="내 청감 코드로 그린 달팽이" data-i18n-aria="ownCanvas"></canvas>
-        <figcaption><span id="own-animal" class="own-animal"></span><span id="own-code"></span><span id="own-animal-line" class="own-animal-line"></span></figcaption>
-      </figure>
-    </section>
-
-    <section id="listen" aria-labelledby="listen-title">
-      <a class="text-link back-link" href="#explore"><span aria-hidden="true">↑</span> <span data-i18n="back">타워로 돌아가기</span></a>
-      <h2 id="listen-title" tabindex="-1" data-i18n="listenTitle">청각 다변화 장치</h2>
-      <p id="comparison" class="muted">타워에서 달팽이를 고르면 그 귀로 들을 수 있어요.</p>
-      <a class="text-link" id="enter-code" href="#own" data-i18n="enterCode">내 청감 코드 입력</a>
-      <label for="track" data-i18n="soundscape">들을 소리</label>
-      <select id="track">
-        <optgroup label="작가 곡" data-i18n-label="groupArtists">
-          <option value="wonwoori" data-i18n="wonwoori">원우리 &lt;전극 응답&gt;</option>
-          <option value="felix" data-i18n="felix">펠릭스 쿠빈 &lt;반짝이는 레지스터&gt;</option>
-          <option value="collab" data-i18n="collab">원우리 × 펠릭스 쿠빈 &lt;레지스터 응답&gt;</option>
-        </optgroup>
-        <optgroup label="북서울 소리" data-i18n-label="groupPlaces">
-          <option value="water" data-i18n="water">당현천 소리</option>
-          <option value="train-go" data-i18n="train-go">중계역 지하철 소리</option>
-          <option value="car-move" data-i18n="car-move">북서울미술관 앞 소리</option>
-        </optgroup>
-      </select>
-      <div class="ear-mix">
-        <label for="ear-mix" data-i18n="switchLabel">들을 귀</label>
-        <input id="ear-mix" type="range" min="0" max="1" step="0.01" value="0" disabled>
-        <div class="mix-labels" aria-hidden="true"><span data-i18n="myEar">내 귀</span><span data-i18n="compareHint">← 비교하며 듣기 →</span><span id="other-ear-label">이 달팽이 귀</span></div>
       </div>
-      <audio id="player" playsinline preload="metadata"></audio>
+      <div class="ear-mix" id="mix-control">
+        <label class="sr-only" for="ear-mix" data-i18n="switchLabel">들을 귀</label>
+        <input id="ear-mix" type="range" min="0" max="1" step="0.01" value="1" disabled>
+        <div class="mix-labels"><span data-i18n="myEar">내 귀</span><span id="other-ear-label"></span></div>
+      </div>
+      <button id="enter-code" class="text-button" type="button" data-i18n="enterCode">내 귀와 비교하기</button>
       <div class="playback">
-        <button id="play" type="button" disabled>재생</button>
+        <button id="play" type="button" disabled data-i18n="play">재생</button>
         <div class="timeline">
-          <input id="seek" type="range" min="0" max="0" step="0.1" value="0" disabled aria-label="재생 위치" data-i18n-aria="seek">
+          <p id="track-title"></p>
+          <input id="seek" type="range" min="0" max="0" step="0.1" value="0" disabled data-i18n-aria="seek" aria-label="재생 위치">
           <div class="time-labels"><span id="elapsed">0:00</span><span id="duration">–:––</span></div>
         </div>
       </div>
+      <audio id="player" playsinline preload="metadata"></audio>
       <p id="audio-status" class="muted" role="status" hidden></p>
     </section>
   </main>
+  <dialog id="own-dialog" aria-labelledby="own-title">
+    <div class="dialog-head">
+      <h2 id="own-title" data-i18n="ownTitle">내 달팽이</h2>
+      <button id="close-own" class="text-button" type="button" data-i18n="close">닫기</button>
+    </div>
+    <form id="code-form">
+      <label for="ear-code" data-i18n="codeLabel">청감 코드</label>
+      <div class="input-row">
+        <input id="ear-code" type="text" placeholder="IWS-RLF" maxlength="32"
+          autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"
+          aria-describedby="code-help code-status">
+        <button type="submit" data-i18n="apply">적용</button>
+      </div>
+      <p id="code-help" class="muted" data-i18n="codeHelp"></p>
+      <p id="code-status" class="muted" role="status" hidden></p>
+    </form>
+    <figure id="own-specimen" hidden>
+      <canvas id="own-preview" width="440" height="248" role="img" data-i18n-aria="ownCanvas" aria-label="내 달팽이"></canvas>
+      <figcaption><span id="own-animal"></span><span id="own-code"></span><span id="own-animal-line"></span></figcaption>
+    </figure>
+    <button id="listen-own" class="text-button" type="button" data-i18n="listenOwn" hidden>내 귀로 듣기</button>
+  </dialog>
 </body>
 </html>

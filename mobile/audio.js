@@ -29,9 +29,10 @@ class EarComparison {
     this.setFilters(this.chains.own, own);
     this.setFilters(this.chains.other, other);
     const time = this.context.currentTime;
-    // 같은 크기로 섞이게 (equal-power). 한쪽 귀만 있으면 그 귀만
+    // 같은 음원을 두 번 처리한 신호이므로 합이 1인 비율로 섞는다.
+    // 동일한 귀를 비교할 때 중간 지점에서 음량이 커지는 것을 방지한다.
     const m = !this.own ? 1 : !this.other ? 0 : this.mix;
-    const gains = { own: this.own ? Math.cos(m * Math.PI / 2) : 0, other: this.other ? Math.sin(m * Math.PI / 2) : 0 };
+    const gains = { own: this.own ? 1 - m : 0, other: this.other ? m : 0 };
     for (const key of ['own', 'other']) this.chains[key].mix.gain.setTargetAtTime(gains[key], time, 0.015);
   }
 
