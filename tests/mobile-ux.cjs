@@ -1,0 +1,256 @@
+// Run from the repository with node --experimental-vm-modules tests/mobile-ux.cjs.
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync('index.html', 'utf8');
+const ids = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
+
+class Element {
+  constructor() {
+    this.listeners = {};
+    this.dataset = {};
+    this.attributes = {};
+    this.value = '';
+    this.textContent = '';
+    this.paused = true;
+    this.duration = 42;
+    this.currentTime = 0;
+    this.maxLength = 32;
+    this.open = false;
+  }
+  addEventListener(name, fn) { (this.listeners[name] ??= []).push(fn); }
+  fire(name, values = {}) { for (const fn of this.listeners[name] ?? []) fn({ target: this, preventDefault() {}, ...values }); }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  getAttribute(name) { return this[name] || null; }
+  replaceChildren(...values) { this.options = values; }
+  scrollIntoView() {}
+  showModal() { this.open = true; }
+  close() { this.open = false; this.fire('close'); }
+  getContext() { return {}; }
+  focus() { this.focused = true; }
+  load() { this.loads = (this.loads ?? 0) + 1; this.error = null; this.fire('emptied'); }
+  play() {
+    this.plays = (this.plays ?? 0) + 1;
+    if (this.rejectPlay) return Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
+    this.paused = false;
+    this.ended = false;
+    this.fire('play');
+    this.fire('playing');
+    return Promise.resolve();
+  }
+  pause() { this.paused = true; this.fire('pause'); }
+}
+class AudioContext {
+  constructor() { this.sampleRate = 48000; this.currentTime = 0; this.destination = {}; this.listeners = {}; }
+  addEventListener(name, fn) { this.listeners[name] = fn; }
+  createBiquadFilter() { return { frequency: {}, gain: {}, Q: {}, connect() {}, getFrequencyResponse(_, mag) { mag.fill(1); } }; }
+  createGain() { return { connect() {}, gain: { value: 0, setTargetAtTime(value) { this.value = value; } } }; }
+  createMediaElementSource() { return { connect() {} }; }
+  resume() { return Promise.resolve(); }
+}
+const ear = (id, lowDb = 0) => ({ earId: id, code: 'AEE-CRB(14.0k/6)', hidden: false, v: 2,
+  profile: { register: 'MID', lowDb, highDb: 0, maxFreqHz: 14000 } });
+const ownEar = ear('ABCDEFGHJK', 5.3);
+const otherEar = ear('BCDEFGHJKL', -3);
+async function setup(search) {
+  const elements = new Map(ids.map(id => [id, new Element()]));
+  const document = {
+    documentElement: {}, hidden: false,
+    getElementById(id) { assert(elements.has(id), 'missing DOM id ' + id); return elements.get(id); },
+    querySelectorAll() { return []; },
+  };
+  const windowListeners = {};
+  const window = {
+    AudioContext, addEventListener(name, fn) { windowListeners[name] = fn; },
+    dispatchEvent(event) { windowListeners[event.type]?.(event); }, FIREBASE_BASE: 'test',
+    _initFirebase: async () => ({ db: {} }),
+    svartFeed: { startFeed(hooks) { hooks.onInitial([otherEar]); } },
+  };
+  const context = vm.createContext({
+    document, window, Option: function(text, value) { this.text = text; this.value = value; },
+    URLSearchParams, location: { search }, performance: { now: () => 0 },
+    Event: class { constructor(type) { this.type = type; } }, requestAnimationFrame() { return 1; }, syncMobileTower(ears) { context.lastTowerEars = ears; },
+    SnailArt: class {}, setTimeout, console, assert,
+  });
+  const api = {
+    collection: () => ({}), query: () => ({}), where() {}, orderBy() {}, limit() {},
+    onSnapshot(_, callback) { callback({ docs: [otherEar].map(data => ({ id: data.earId, data: () => data })) }); },
+    doc(_, id) { return id; }, getDoc: async () => ({ data: () => ownEar }),
+  };
+  const module = new vm.SyntheticModule(Object.keys(api), function() {
+    for (const [key, value] of Object.entries(api)) this.setExport(key, value);
+  }, { context });
+  await module.link(() => {}); await module.evaluate();
+  for (const file of ['cloud/schema.js', 'cloud/snailAnimal.js', 'mapping.js', 'mobile/i18n.js',
+    'mobile/ear-code.js', 'mobile/audio.js', 'mobile/mobile.js']) {
+    new vm.Script(fs.readFileSync(file, 'utf8'), {
+      filename: file, importModuleDynamically: async () => module,
+    }).runInContext(context);
+  }
+  await new Promise(resolve => setImmediate(resolve));
+  return { elements, context, run: source => vm.runInContext(source, context) };
+}
+(async () => {
+  const anon = await setup('?mock=1');
+  anon.run(`
+    assert.equal(own, null);
+    selectMobileEar('BCDEFGHJKL');
+    assert.equal(player.paused, false);
+    assert.equal(trackIndex, 0);
+    assert.equal(player.src, 'mobile/audio/water-road.m4a');
+    assert.equal(get('mix-control').hidden, true);
+    player.currentTime = 17;
+    const pinned = selected;
+    showEars([]);
+    assert.equal(selected, pinned);
+    assert.equal(player.currentTime, 17);
+    assert.equal(player.paused, false);
+    assert.equal(get('ear-picker').value, pinned.earId);
+  `);
+  const qr = await setup('?ear=ABCDEFGHJK&code=AEE-CRB%2814.0k%2F6%29&lang=en');
+  qr.run(`
+    assert.equal(own.profile.lowDb, 5.3);
+    assert.equal(mobileLang, 'en');
+    assert.equal(player.paused, true, 'QR load waits for tap');
+    selectMobileEar('BCDEFGHJKL');
+    player.currentTime = 13.2;
+    mix = 0.5;
+    refreshComparison();
+    assert.equal(comparison.chains.own.mix.gain.value + comparison.chains.other.mix.gain.value, 1);
+    const applied = own;
+    input.value = 'A';
+    input.fire('input');
+    assert.equal(own, applied, 'partial editing preserves loaded hearing');
+    input.value = 'IWS-RLF';
+    input.fire('input');
+    assert.equal(own, applied, 'preview does not replace loaded hearing');
+    assert.equal(player.currentTime, 13.2);
+    showEars([{earId:'CDEFGHJKLM', code:'AEE-CRB', profile:{register:'MID'}, v:2}]);
+    selectMobileEar('CDEFGHJKLM');
+    assert.equal(player.currentTime, 13.2, 'changing ears preserves playhead');
+    const expected = ['car', 'walk-stair', 'water', 'train-go', 'car-move'];
+    for (const file of expected) {
+      player.paused = true;
+      player.ended = true;
+      player.fire('ended');
+      assert.equal(player.src, 'mobile/audio/' + file + '.m4a');
+      assert.equal(player.paused, false);
+    }
+    player.paused = true;
+    player.ended = true;
+    player.fire('ended');
+    assert.equal(sequenceFinished, true);
+    assert.equal(player.paused, true);
+    assert.equal(play.textContent, 'Listen again');
+    play.fire('click');
+    assert.equal(trackIndex, 0);
+    assert.equal(player.paused, false);
+    play.fire('click');
+    assert.equal(player.paused, true);
+    get('ear-code').value = 'IWS-RLF';
+    get('code-form').fire('submit');
+    assert.equal(own.code, 'IWS-RLF');
+    assert.equal(dialog.open, false);
+  `);
+  await new Promise(resolve => setImmediate(resolve));
+  const blocked = await setup('?mock=1');
+  blocked.run(`
+    player.rejectPlay = true;
+    selectMobileEar('BCDEFGHJKL');
+  `);
+  await new Promise(resolve => setImmediate(resolve));
+  blocked.run(`
+    assert.equal(get('audio-status').dataset.key, 'audioError');
+    player.rejectPlay = false;
+    play.fire('click');
+    assert.equal(player.paused, false);
+  `);
+
+  const edge = await setup('?mock=1');
+  edge.run(`
+    selectMobileEar('BCDEFGHJKL');
+    player.fire('loadedmetadata');
+    assert.equal(seek.disabled, false);
+    player.currentTime = 40;
+    player.fire('ended');
+    assert.equal(trackIndex, 1);
+    assert.equal(seek.disabled, true, 'old duration must not enable seeking in the next track');
+    assert.equal(get('elapsed').textContent, '0:00');
+    player.fire('loadedmetadata');
+    assert.equal(seek.disabled, false);
+    player.fire('waiting');
+    assert.equal(play.textContent, tr('loading'));
+    player.pause();
+    assert.equal(play.textContent, tr('play'));
+    assert.equal(buffering, false);
+    player.fire('waiting');
+    assert.equal(buffering, false, 'late waiting events must not undo pause');
+    player.error = {code:2};
+    play.fire('click');
+    assert.equal(player.loads, 1, 'retry must reload failed audio');
+    comparison.context.state = 'interrupted';
+    comparison.context.listeners.statechange();
+    assert.equal(player.paused, true, 'interrupted context needs an explicit resume tap');
+    assert.equal(get('audio-status').dataset.key, 'interrupted');
+    assert.equal(play.textContent, tr('play'));
+    const self = selected;
+    self.profile.lowDb = 4.2;
+    setOwn(self, 'qrLoaded');
+    assert.equal(selected, null, 'late QR result must not compare a person with themselves');
+    assert.equal(get('mix-control').hidden, true);
+    assert.equal(comparison.own.lowDb, 4.2);
+    const applied = own;
+    input.value = 'IWS-RLF';
+    useInput(false);
+    assert.equal(own, applied);
+    dialog.fire('close');
+    assert.equal(input.value, applied.code, 'cancelled draft restores the applied code');
+    selectMobileEar('BCDEFGHJKL');
+  `);
+  const picker = await setup('?mock=1');
+  picker.run(`
+    const element = get('ear-picker');
+    const initialOptions = element.options;
+    refreshPicker();
+    assert.equal(element.options, initialOptions, 'stable data keeps existing option nodes');
+    document.activeElement = element;
+    showEars([{earId:'ZZZZZZZZZZ',profile:{},code:'IWS-RLF'}]);
+    assert.equal(element.options, initialOptions, 'feed updates do not replace an open native picker');
+    document.activeElement = null;
+    element.fire('blur');
+    assert.equal(element.options[1].value, 'ZZZZZZZZZZ');
+  `);
+
+  const rapid = await setup('?mock=1');
+  rapid.run(`
+    const requests = [];
+    comparison.play = () => new Promise((resolve,reject) => requests.push({resolve,reject}));
+    selectMobileEar('BCDEFGHJKL');
+    player.paused = false;
+    selectMobileEar('BCDEFGHJKL');
+    requests[0].reject(new Error('stale failure'));
+    requests[1].resolve();
+  `);
+  await new Promise(resolve => setImmediate(resolve));
+  rapid.run(`
+    assert.equal(player.paused, false, 'late failure from a previous tap must not stop current playback');
+    assert.notEqual(get('audio-status').dataset.key, 'audioError');
+    startPlayback();
+    play.fire('click');
+    requests[2].resolve();
+  `);
+  await new Promise(resolve => setImmediate(resolve));
+  rapid.run(`
+    assert.equal(player.paused, true, 'play resolving late must not undo a requested pause');
+    assert.equal(buffering, false);
+    for (const match of ${JSON.stringify([...html.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)].map(m=>m[1]))}) {
+      assert.notEqual(MOBILE_COPY.ko[match], undefined, 'missing Korean text ' + match);
+      assert.notEqual(MOBILE_COPY.en[match], undefined, 'missing English text ' + match);
+    }
+    for (const code of ['IWS-RLF(7.9k/6)','IWS-RLF(20.1k/6)','XXX-XXX']) assert.equal(parseMobileCode(code), null);
+    assert.equal(parseMobileCode(' iws rlf ').code, 'IWS-RLF');
+  `);
+  for (const file of ['water-road','car','walk-stair','water','train-go','car-move']) assert(fs.existsSync('mobile/audio/' + file + '.m4a'));
+  assert(!html.includes('id="track"') && !html.includes('id="ears"') && !html.includes('animal-chips'));
+  console.log('PASS stale play/pause promises, translations, invalid codes, retry reload, interrupted audio, metadata reset, paused buffering, self QR, draft cancel, stable native picker, tap playback, six-track sequence, QR profile, stable comparison, unity mixing, code editing, autoplay retry and DOM bindings');
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -27,6 +27,8 @@ let trackIndex = 0;
 let sequenceFinished = false;
 let playbackRequest = 0;
 let buffering = false;
+let trackReady = false;
+let pickerSignature = '';
 let lastPaint = 0;
 
 function status(id, key) {
@@ -78,6 +80,11 @@ function previewOwn(result) {
 }
 function setOwn(result, messageKey) {
   own = result;
+  if (own?.earId && selected?.earId === own.earId) {
+    selected = null;
+    selectedArt = null;
+    mix = 0;
+  }
   previewOwn(result);
   appliedOwnArt = ownArt;
   status('code-status', messageKey);
@@ -118,7 +125,19 @@ get('code-form').addEventListener('submit', event => {
   startPlayback();
 });
 
-function openOwn() { dialog.showModal(); }
+function sizeOwnDialog() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  dialog.style.setProperty('--dialog-height', `${Math.max(120, viewport.height - 24)}px`);
+  dialog.style.setProperty('--viewport-top', `${viewport.offsetTop}px`);
+}
+function openOwn() {
+  if (dialog.open) return;
+  sizeOwnDialog();
+  dialog.showModal();
+}
+window.visualViewport?.addEventListener('resize', sizeOwnDialog);
+window.visualViewport?.addEventListener('scroll', sizeOwnDialog);
 get('open-own').addEventListener('click', openOwn);
 get('enter-code').addEventListener('click', openOwn);
 get('close-own').addEventListener('click', () => dialog.close());
@@ -142,6 +161,11 @@ function refreshPicker() {
   const picker = get('ear-picker');
   const ears = visibleEars.filter(ear => ear.earId !== own?.earId);
   if (selected && !ears.some(ear => ear.earId === selected.earId)) ears.unshift(selected);
+  const signature = JSON.stringify([mobileLang, own?.earId, selected?.earId,
+    ...ears.map(ear => [ear.earId, ear.code])]);
+  // 목록 갱신 때문에 휴대폰의 선택창이나 키보드 탐색이 닫히지 않게 한다.
+  if (signature === pickerSignature || document.activeElement === picker) return;
+  pickerSignature = signature;
   const options = [new Option(tr('pickPrompt'), '')];
   for (const ear of ears) options.push(new Option(`${earLabel(ear)} · ${ear.code}`, ear.earId));
   picker.replaceChildren(...options);
@@ -149,6 +173,7 @@ function refreshPicker() {
   picker.disabled = ears.length === 0;
 }
 get('ear-picker').addEventListener('change', event => selectMobileEar(event.target.value));
+get('ear-picker').addEventListener('blur', refreshPicker);
 
 function selectMobileEar(id) {
   if (id === own?.earId) { openOwn(); return; }
@@ -162,6 +187,7 @@ function selectMobileEar(id) {
   // 처음 탭할 때 재생 권한을 확보한다. 다른 귀를 고를 때는 같은 곡의 위치를 유지한다.
   startPlayback();
   get('listen').scrollIntoView({ block: 'nearest' });
+  get('selected-name').focus({ preventScroll: true });
 }
 function showEars(list) {
   visibleEars = list.filter(ear => ear.hidden !== true && ear.profile && typeof ear.code === 'string' && ear.code);
@@ -196,6 +222,8 @@ get('ear-mix').addEventListener('input', event => {
 });
 
 function setTrack() {
+  trackReady = false;
+  seek.value = 0;
   player.src = `mobile/audio/${TRACKS[trackIndex].file}.m4a`;
   updatePlayback();
 }
@@ -204,7 +232,7 @@ function formatTime(seconds) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 function updatePlayback() {
-  const hasDuration = Number.isFinite(player.duration) && player.duration > 0;
+  const hasDuration = trackReady && Number.isFinite(player.duration) && player.duration > 0;
   seek.disabled = play.disabled || !hasDuration;
   seek.max = hasDuration ? player.duration : 0;
   seek.value = hasDuration ? player.currentTime : 0;
@@ -213,18 +241,24 @@ function updatePlayback() {
   get('duration').textContent = hasDuration ? formatTime(player.duration) : '–:––';
   get('track-title').textContent = tr(TRACKS[trackIndex].key);
   seek.setAttribute('aria-valuetext', hasDuration ? `${elapsed} / ${formatTime(player.duration)}` : elapsed);
-  play.textContent = sequenceFinished ? tr('replay') : player.paused ? tr('play') : tr('pause');
+  play.textContent = sequenceFinished ? tr('replay') : buffering
+    ? tr('loading') : player.paused ? tr('play') : tr('pause');
 }
 function startPlayback() {
   if (play.disabled) return;
   if (sequenceFinished) { trackIndex = 0; sequenceFinished = false; setTrack(); }
   if (!player.getAttribute('src')) setTrack();
+  else if (player.error) {
+    trackReady = false;
+    player.load();
+  }
   const request = ++playbackRequest;
   buffering = true;
   status('audio-status', 'buffering');
+  updatePlayback();
   try {
     comparison.play().then(() => {
-      if (request !== playbackRequest) return;
+      if (request !== playbackRequest || player.paused) return;
       buffering = false;
       status('audio-status', '');
       updatePlayback();
@@ -233,6 +267,7 @@ function startPlayback() {
 }
 function playbackError(error) {
   if (error?.name === 'AbortError') return;
+  playbackRequest++;
   buffering = false;
   if (!player.paused) player.pause();
   updatePlayback();
@@ -262,10 +297,37 @@ player.addEventListener('ended', () => {
     status('audio-status', 'finished');
   }
 });
-player.addEventListener('waiting', () => { buffering = true; status('audio-status', 'buffering'); });
-player.addEventListener('playing', () => { buffering = false; status('audio-status', ''); });
-for (const event of ['emptied', 'loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause']) player.addEventListener(event, updatePlayback);
+player.addEventListener('waiting', () => {
+  if (player.paused) return;
+  buffering = true;
+  status('audio-status', 'buffering');
+  updatePlayback();
+});
+player.addEventListener('playing', () => {
+  buffering = false;
+  status('audio-status', '');
+  updatePlayback();
+});
+player.addEventListener('loadedmetadata', () => {
+  trackReady = true;
+  updatePlayback();
+});
+player.addEventListener('pause', () => {
+  playbackRequest++;
+  buffering = false;
+  if (get('audio-status').dataset.key === 'buffering') status('audio-status', '');
+  updatePlayback();
+});
+for (const event of ['durationchange', 'timeupdate', 'play']) player.addEventListener(event, updatePlayback);
+player.addEventListener('emptied', () => { trackReady = false; updatePlayback(); });
 player.addEventListener('error', () => playbackError());
+window.addEventListener('hearinginterrupted', () => {
+  playbackRequest++;
+  buffering = false;
+  if (!player.paused) player.pause();
+  updatePlayback();
+  status('audio-status', 'interrupted');
+});
 
 async function loadGalleryAndQR() {
   const id = queryParams.get('ear');

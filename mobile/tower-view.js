@@ -70,7 +70,12 @@ window.towerReady = function () {
   let gesture = null;
 
   canvas.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary) {
+      gesture = null;
+      pressOnCanvas = false;
+      return;
+    }
+    if (event.button !== 0 || document.querySelector('#own-dialog')?.open) return;
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, axis: null };
     canvas.setPointerCapture(event.pointerId);
     pressOnCanvas = true;
@@ -101,7 +106,23 @@ window.towerReady = function () {
     gesture = null;
     pressOnCanvas = false;
   }
+  if ('ResizeObserver' in window) {
+    const host = document.getElementById('stage');
+    const observer = new ResizeObserver(() => {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (w < 1 || h < 1 || (w === width && h === height)) return;
+      gesture = null;
+      pressOnCanvas = false;
+      snails.forEach(snail => { snail.box = null; });
+      resizeCanvas(w, h);
+    });
+    observer.observe(host);
+  }
   canvas.addEventListener('pointercancel', cancelGesture);
+  window.addEventListener('blur', () => { gesture = null; pressOnCanvas = false; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { gesture = null; pressOnCanvas = false; }
+  });
   canvas.addEventListener('lostpointercapture', cancelGesture);
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) loop(); else noLoop(); });

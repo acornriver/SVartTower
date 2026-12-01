@@ -4,6 +4,7 @@
 // 위쪽 KO / EN 버튼으로도 바꿀 수 있고, 바꾸면 주소의 lang만 고쳐 새로고침해도 같은 언어로 열림.
 const MOBILE_COPY = {
   ko: {
+    loading: '불러오는 중', interrupted: '재생이 중단됐어요. 재생을 눌러 이어 들으세요.',
     draftReady: '적용을 누르면 이 귀로 비교할 수 있어요.',
     close: '닫기', pickEar: '귀 고르기', pickPrompt: '타워의 귀 선택',
     listenOwn: '내 귀로 듣기', buffering: '소리를 준비하고 있어요.',
@@ -39,6 +40,7 @@ const MOBILE_COPY = {
     towerAria: '회전하는 청감 타워', exploreAria: '청감 타워 둘러보기', langLabel: '언어'
   },
   en: {
+    loading: 'Loading', interrupted: 'Playback was interrupted. Press play to continue.',
     draftReady: 'Apply this code to compare with these ears.',
     close: 'Close', pickEar: 'Choose ears', pickPrompt: 'Choose ears on the tower',
     listenOwn: 'Listen with my ears', buffering: 'Preparing the sound…',

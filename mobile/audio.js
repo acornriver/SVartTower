@@ -63,6 +63,11 @@ class EarComparison {
     if (!this.context) {
       const Context = window.AudioContext || window.webkitAudioContext;
       this.context = new Context();
+      this.context.addEventListener('statechange', () => {
+        if (this.context.state === 'interrupted' && !this.media.paused) {
+          window.dispatchEvent(new Event('hearinginterrupted'));
+        }
+      });
       const source = this.context.createMediaElementSource(this.media);
       const output = this.context.createGain();
       output.gain.value = 0.23;
