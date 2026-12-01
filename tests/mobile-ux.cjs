@@ -52,7 +52,7 @@ const ear = (id, lowDb = 0) => ({ earId: id, code: 'AEE-CRB(14.0k/6)', hidden: f
   profile: { register: 'MID', lowDb, highDb: 0, maxFreqHz: 14000 } });
 const ownEar = ear('ABCDEFGHJK', 5.3);
 const otherEar = ear('BCDEFGHJKL', -3);
-async function setup(search) {
+async function setup(search, qrRecord = ownEar) {
   const elements = new Map(ids.map(id => [id, new Element()]));
   const document = {
     documentElement: {}, hidden: false,
@@ -74,8 +74,11 @@ async function setup(search) {
   });
   const api = {
     collection: () => ({}), query: () => ({}), where() {}, orderBy() {}, limit() {},
-    onSnapshot(_, callback) { callback({ docs: [otherEar].map(data => ({ id: data.earId, data: () => data })) }); },
-    doc(_, id) { return id; }, getDoc: async () => ({ data: () => ownEar }),
+    onSnapshot(_, callback) {
+      context.deliverRecent = list => callback({ docs: list.map(data => ({ id: data.earId, data: () => data })) });
+      context.deliverRecent([otherEar]);
+    },
+    doc(_, id) { return id; }, getDoc: async () => typeof qrRecord === 'function' ? qrRecord() : ({ data: () => qrRecord }),
   };
   const module = new vm.SyntheticModule(Object.keys(api), function() {
     for (const [key, value] of Object.entries(api)) this.setExport(key, value);
@@ -249,6 +252,52 @@ async function setup(search) {
     }
     for (const code of ['IWS-RLF(7.9k/6)','IWS-RLF(20.1k/6)','XXX-XXX']) assert.equal(parseMobileCode(code), null);
     assert.equal(parseMobileCode(' iws rlf ').code, 'IWS-RLF');
+  `);
+
+  const delayed = await setup('?ear=ABCDEFGHJK&code=AEE-CRB%2814.0k%2F6%29', null);
+  await new Promise(resolve => setTimeout(resolve, 2400));
+  delayed.run(`
+    assert.equal(own.earId, undefined, 'missing QR result uses the code approximation');
+  `);
+  delayed.context.deliverRecent([ownEar, otherEar]);
+  delayed.run(`
+    assert.equal(own.earId, 'ABCDEFGHJK', 'late upload hydrates QR result after direct retries finish');
+    assert.equal(own.profile.lowDb, 5.3);
+    assert.equal(get('code-status').dataset.key, 'qrLoaded');
+  `);
+  const edited = await setup('?ear=ABCDEFGHJK&code=AEE-CRB%2814.0k%2F6%29', null);
+  edited.run(`
+    input.value = 'IWS-RLF';
+    input.fire('input');
+    get('code-form').fire('submit');
+    assert.equal(own.code, 'IWS-RLF');
+  `);
+  edited.context.deliverRecent([ownEar, otherEar]);
+  edited.run(`
+    assert.equal(own.code, 'IWS-RLF', 'late QR upload does not overwrite a manually applied code');
+  `);
+
+  let failDirectQR;
+  const pendingQR = new Promise((resolve, reject) => { failDirectQR = reject; });
+  const recoveredQR = await setup('?ear=ABCDEFGHJK&code=AEE-CRB%2814.0k%2F6%29', () => pendingQR);
+  recoveredQR.context.deliverRecent([ownEar, otherEar]);
+  failDirectQR(new Error('late read failure'));
+  await new Promise(resolve => setImmediate(resolve));
+  recoveredQR.run(`
+    assert.equal(own.earId, 'ABCDEFGHJK');
+    assert.equal(get('code-status').dataset.key, 'qrLoaded', 'a late direct-read failure must not replace a successful live QR result');
+    selectMobileEar('BCDEFGHJKL');
+    trackIndex = TRACKS.length - 1;
+    sequenceFinished = true;
+    player.paused = true;
+    player.ended = true;
+    player.fire('loadedmetadata');
+    seek.value = 10;
+    seek.fire('input');
+    assert.equal(sequenceFinished, false);
+    play.fire('click');
+    assert.equal(trackIndex, TRACKS.length - 1, 'seeking back from the end resumes the last track');
+    assert.equal(player.currentTime, 10);
   `);
   for (const file of ['wonwoori','car','walk-stair','water','train-go','car-move']) assert(fs.existsSync('mobile/audio/' + file + '.m4a'));
   assert(!html.includes('id="track"') && !html.includes('id="ears"') && !html.includes('animal-chips'));

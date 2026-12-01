@@ -28,6 +28,7 @@ function focusCandidates() {
 function focusUpdate(now, force) {
   const st = focusState;
   if (st.sn && !snails.includes(st.sn)) { st.sn = null; }
+  if (st.next && !snails.includes(st.next)) { st.next = null; }
   const OUT = FOCUS.FADE * 0.6;
   if (!st.next) {
     const list = focusCandidates();

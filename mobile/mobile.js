@@ -284,7 +284,13 @@ play.addEventListener('click', () => {
   } else startPlayback();
 });
 seek.addEventListener('input', () => {
-  if (!seek.disabled) player.currentTime = Number(seek.value);
+  if (!seek.disabled) {
+    player.currentTime = Number(seek.value);
+    if (sequenceFinished && player.currentTime < player.duration) {
+      sequenceFinished = false;
+      status('audio-status', '');
+    }
+  }
   updatePlayback();
 });
 player.addEventListener('ended', () => {
@@ -360,14 +366,25 @@ async function loadGalleryAndQR() {
     const ears = firestore.collection(db, 'ears');
     const recent = firestore.query(ears, firestore.where('hidden', '==', false),
       firestore.orderBy('createdAt', 'desc'), firestore.limit(24));
-    firestore.onSnapshot(recent, snapshot => showEars(snapshot.docs.map(doc => ({ ...doc.data(), earId: doc.id }))),
+    firestore.onSnapshot(recent, snapshot => {
+      const list = snapshot.docs.map(doc => ({ ...doc.data(), earId: doc.id }));
+      showEars(list);
+      // QR을 스캔한 뒤 업로드가 늦게 끝나도 실제 결과로 갱신한다.
+      // 사용자가 직접 코드를 수정했다면 그 입력을 우선한다.
+      const result = list.find(ear => ear.earId === id);
+      if (validId && inputRevision === revision && own?.earId !== id &&
+          result?.hidden === false && result.profile && typeof result.code === 'string' && result.code) {
+        input.value = result.code;
+        setOwn(result, 'qrLoaded');
+      }
+    },
       () => status('feed-status', 'feedError'));
     if (!validId) return;
     for (const wait of [0, 750, 1500]) {
       if (wait) await new Promise(resolve => setTimeout(resolve, wait));
-      if (revision !== inputRevision) return;
+      if (revision !== inputRevision || own?.earId === id) return;
       const snapshot = await firestore.getDoc(firestore.doc(ears, id));
-      if (revision !== inputRevision) return;
+      if (revision !== inputRevision || own?.earId === id) return;
       const data = snapshot.data();
       if (data?.hidden === false && data.profile && typeof data.code === 'string' && data.code) {
         input.value = data.code;
@@ -375,10 +392,10 @@ async function loadGalleryAndQR() {
         return;
       }
     }
-    status('code-status', own ? 'qrMissingWithCode' : 'qrMissing');
+    if (revision === inputRevision && own?.earId !== id) status('code-status', own ? 'qrMissingWithCode' : 'qrMissing');
   } catch {
     if (!visibleEars.length) status('feed-status', 'feedError');
-    if (validId && revision === inputRevision) status('code-status', own ? 'qrOfflineWithCode' : 'qrOffline');
+    if (validId && revision === inputRevision && own?.earId !== id) status('code-status', own ? 'qrOfflineWithCode' : 'qrOffline');
   }
 }
 

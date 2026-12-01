@@ -39,12 +39,19 @@ window.towerReady = function () {
   acquireWakeLock();
   rotateTimer = millis();
   setInterval(buildNext, BUILD_EVERY_MS);
-  const cached = window.svartFeed?.getFeedCache?.() || [];
-  if (cached.length) onInitial(cached);
+  const cached = !IS_MOCK && !IS_EMULATOR ? window.svartFeed?.getFeedCache?.() : [];
+  if (Array.isArray(cached) && cached.length) {
+    onInitial(cached.filter(ear => ear && typeof ear.earId === 'string'));
+  }
   window.svartFeed.startFeed({ onInitial, onArrive, onRemove, onCount: n => { totalCount = n; } });
 };
 
 function onInitial(list) {
+  // 서버의 첫 목록이 오면 오프라인 캐시에서만 남은 문서를 함께 정리한다.
+  const live = new Set(list.map(ear => ear.earId));
+  snails = snails.filter(sn => !sn.ear || live.has(sn.ear.earId));
+  earPool = earPool.filter(ear => live.has(ear.earId));
+  buildQueue = buildQueue.filter(job => live.has(job.ear.earId));
   const known = knownIds();
   const fresh = list.filter(e => !known.has(e.earId));
   const room = Math.max(0, CFG.MAX_SNAILS - onTower().length - buildQueue.length);
