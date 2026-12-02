@@ -231,3 +231,8 @@ config.js의 미확정 항목과 같음:
 - 휴대폰 감상 2·3번째 곡을 임시 녹음(car, walk-stair)에서 작가 곡으로 바꿨다: `mobile/audio/felix.m4a`(펠릭스 쿠빈 <반짝이는 레지스터>, 3:25), `mobile/audio/collab.m4a`(원우리 × 펠릭스 쿠빈 <레지스터 응답>, 3:01). 원우리 곡처럼 −34 LUFS·AAC 192k(Claude가 정함). 만든 법은 SVart `scripts/prepare-felix.sh`, 원본은 SVart `render/felix-2026-12-01/`.
 - `tests/system-qc.cjs`·`tests/mobile-ux.cjs`의 곡 목록을 새 파일 이름으로 바꿨다. 같은 날 Codex QC 수정(TV 피드 재시도 등)을 SVart `cloud/feed.js`(19ff803)에 먼저 넣고 동기화했고, system-qc의 예전 '15초 순환 자동 전송' 점검은 SVart의 새 여섯 곡 끝까지 듣기 방식에 맞게 바꿨다(Claude가 정함). system-qc 11개, mobile-ux, mobile-touch, feed-recovery 통과. 실제 휴대폰 재생은 미확인.
 - 예전 임시 파일 `mobile/audio/car.m4a`·`walk-stair.m4a`·`water-road.m4a`는 이제 쓰지 않지만 지우지 않았다.
+
+<!-- ▼ kakao-g2-bridge 규칙: SVart / SVartTower 저장소의 CLAUDE.md 끝에 붙습니다 (install.sh 가 자동 추가) ▼ -->
+
+## 12/02 영어 동물 제목 관사 (Claude)
+- SVart `cloud/snailAnimal.js`에서 동기화: 영어 제목을 모음 앞 `an`으로('You're an Owl Snail!', 차민휘 님 녹음 기준), 다람쥐 소개 'in the treetops'. mobile-ux·mobile-touch·system-qc 통과.
