@@ -226,3 +226,8 @@ config.js의 미확정 항목과 같음:
 - 기존 QC 보고서와 수정 사항을 함께 tower-visual에 커밋·푸시한다. 원래 로컬 Git 이력은 권한 제한으로 원격과 별도 동기화가 필요하다.
 - 실제 브라우저·실기기·에뮬레이터 검증은 환경 제한으로 미완료이며, 모바일 곡간 레벨과 두 곡 납품 대기는 후속 항목이다.
 
+## 12/02 쿠빈·콜라보 작가 곡 적용 (Claude)
+
+- 휴대폰 감상 2·3번째 곡을 임시 녹음(car, walk-stair)에서 작가 곡으로 바꿨다: `mobile/audio/felix.m4a`(펠릭스 쿠빈 <반짝이는 레지스터>, 3:25), `mobile/audio/collab.m4a`(원우리 × 펠릭스 쿠빈 <레지스터 응답>, 3:01). 원우리 곡처럼 −34 LUFS·AAC 192k(Claude가 정함). 만든 법은 SVart `scripts/prepare-felix.sh`, 원본은 SVart `render/felix-2026-12-01/`.
+- `tests/system-qc.cjs`·`tests/mobile-ux.cjs`의 곡 목록을 새 파일 이름으로 바꿨다. 같은 날 Codex QC 수정(TV 피드 재시도 등)을 SVart `cloud/feed.js`(19ff803)에 먼저 넣고 동기화했고, system-qc의 예전 '15초 순환 자동 전송' 점검은 SVart의 새 여섯 곡 끝까지 듣기 방식에 맞게 바꿨다(Claude가 정함). system-qc 11개, mobile-ux, mobile-touch, feed-recovery 통과. 실제 휴대폰 재생은 미확인.
+- 예전 임시 파일 `mobile/audio/car.m4a`·`walk-stair.m4a`·`water-road.m4a`는 이제 쓰지 않지만 지우지 않았다.
