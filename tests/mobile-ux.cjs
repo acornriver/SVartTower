@@ -131,7 +131,7 @@ async function setup(search, qrRecord = ownEar) {
     showEars([{earId:'CDEFGHJKLM', code:'AEE-CRB', profile:{register:'MID'}, v:2}]);
     selectMobileEar('CDEFGHJKLM');
     assert.equal(player.currentTime, 13.2, 'changing ears preserves playhead');
-    const expected = ['car', 'walk-stair', 'water', 'train-go', 'car-move'];
+    const expected = ['felix', 'collab', 'water', 'train-go', 'car-move'];
     for (const file of expected) {
       player.paused = true;
       player.ended = true;
@@ -299,7 +299,7 @@ async function setup(search, qrRecord = ownEar) {
     assert.equal(trackIndex, TRACKS.length - 1, 'seeking back from the end resumes the last track');
     assert.equal(player.currentTime, 10);
   `);
-  for (const file of ['wonwoori','car','walk-stair','water','train-go','car-move']) assert(fs.existsSync('mobile/audio/' + file + '.m4a'));
+  for (const file of ['wonwoori','felix','collab','water','train-go','car-move']) assert(fs.existsSync('mobile/audio/' + file + '.m4a'));
   assert(!html.includes('id="track"') && !html.includes('id="ears"') && !html.includes('animal-chips'));
   console.log('PASS stale play/pause promises, translations, invalid codes, retry reload, interrupted audio, metadata reset, paused buffering, self QR, draft cancel, stable native picker, tap playback, six-track sequence, QR profile, stable comparison, unity mixing, code editing, autoplay retry and DOM bindings');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -10,10 +10,10 @@ const comparison = new EarComparison(player);
 const queryParams = new URLSearchParams(location.search);
 const isMock = queryParams.get('mock') === '1';
 // SVart 감상 화면과 같은 여섯 곡 순서. 원우리 곡은 12/01 작가 곡(바이노럴 정면 az000, 사용자 선택: 휴대폰은 방향 반영 없이 정면 하나).
-// 쿠빈·콜라보 곡은 납품 대기 중인 임시 녹음.
+// 쿠빈·콜라보 곡은 12/02 작가 곡(SVart scripts/prepare-felix.sh, 원우리 곡과 같은 −34 LUFS).
 const TRACKS = [
-  { key: 'wonwoori', file: 'wonwoori' }, { key: 'felix', file: 'car' },
-  { key: 'collab', file: 'walk-stair' }, { key: 'water', file: 'water' },
+  { key: 'wonwoori', file: 'wonwoori' }, { key: 'felix', file: 'felix' },
+  { key: 'collab', file: 'collab' }, { key: 'water', file: 'water' },
   { key: 'train-go', file: 'train-go' }, { key: 'car-move', file: 'car-move' },
 ];
 let visibleEars = [];
