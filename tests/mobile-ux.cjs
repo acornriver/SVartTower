@@ -46,6 +46,7 @@ class AudioContext {
   createBiquadFilter() { return { frequency: {}, gain: {}, Q: {}, connect() {}, getFrequencyResponse(_, mag) { mag.fill(1); } }; }
   createGain() { return { connect() {}, gain: { value: 0, setTargetAtTime(value) { this.value = value; } } }; }
   createMediaElementSource() { return { connect() {} }; }
+  createDynamicsCompressor() { const p = () => ({ value: 0 }); return { connect() {}, threshold: p(), knee: p(), ratio: p(), attack: p(), release: p() }; }
   resume() { return Promise.resolve(); }
 }
 const ear = (id, lowDb = 0) => ({ earId: id, code: 'AEE-CRB(14.0k/6)', hidden: false, v: 2,

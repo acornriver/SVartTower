@@ -69,9 +69,18 @@ class EarComparison {
         }
       });
       const source = this.context.createMediaElementSource(this.media);
+      // 12/06: 곡을 −18 LUFS로 다시 만들고(SVart scripts/prepare-tower-mobile-audio.py) 0.23배 낮추던 것을 없앰.
+      // EQ로 올린 대역이 넘치지 않게 마지막에 피크 리미터를 둠 (Claude가 정함)
       const output = this.context.createGain();
-      output.gain.value = 0.23;
-      output.connect(this.context.destination);
+      output.gain.value = 1;
+      const limiter = this.context.createDynamicsCompressor();
+      limiter.threshold.value = -2;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.12;
+      output.connect(limiter);
+      limiter.connect(this.context.destination);
       this.chains = { own: this.createChain(source, output), other: this.createChain(source, output) };
       this.configure(this.own, this.other, this.mix);
     }

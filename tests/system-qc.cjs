@@ -95,11 +95,12 @@ check('shared recordings match; mobile artist tracks keep SVart duration and ste
   for (const [mobile,svart] of pairs) {
     const mobilePath=path.join(towerRoot,'mobile/audio/'+mobile+'.m4a');
     const svartPath=path.join(svartRoot,'media/audio/'+svart+'.m4a');
-    if (['wonwoori','felix','collab'].includes(mobile)) { // 휴대폰용은 −34 LUFS·192k로 따로 만듦
-      const probe=file=>JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','a:0',
-        '-show_entries','stream=codec_name,sample_rate,channels,duration','-of','json',file],{encoding:'utf8'})).streams[0];
-      assert.deepEqual(probe(mobilePath),probe(svartPath),mobile+' render metadata mismatch');
-    } else assert(fs.readFileSync(mobilePath).equals(fs.readFileSync(svartPath)), mobile+' mismatch');
+    // 12/06: 휴대폰용 6곡은 −18 LUFS·192k로 따로 만듦(SVart scripts/prepare-tower-mobile-audio.py). 형식·길이만 대조
+    const probe=file=>JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','a:0',
+      '-show_entries','stream=codec_name,channels,duration','-of','json',file],{encoding:'utf8'})).streams[0];
+    const a=probe(mobilePath), b=probe(svartPath);
+    assert.equal(a.codec_name,b.codec_name,mobile+' codec'); assert.equal(a.channels,2,mobile+' stereo');
+    assert(Math.abs(a.duration-b.duration)<2, mobile+' duration '+a.duration+' vs '+b.duration);
   }
   for (let az=0;az<360;az+=10) {
     assert(fs.existsSync(path.join(svartRoot,'media/audio/wonwoori/az'+String(az).padStart(3,'0')+'.m4a')));
@@ -129,8 +130,8 @@ check('removed pending focus target is never promoted into TV display', () => {
   `,c);
 });
 
-check('SVart sends only after all six tracks finished and the guide is quiet, then resets', () => {
-  // 12/02: 여섯 곡을 각각 끝까지 들은 뒤에만 보냄 (예전 15초 순환·자동 전송 대체)
+check('SVart sends only after the three-track choice goes unanswered for a minute, then resets', () => {
+  // 12/02 여섯 곡 자동 전송 → 12/06 작가 세 곡 뒤 선택지(보내기/계속 감상), 무응답 1분이면 보냄
   let now=0, busy=false, sends=0, hidden=0;
   const c=vm.createContext({
     window:{GlobalState:{currentStage:'MUSIC',tour:{},psychoProfile:{}}},
@@ -140,9 +141,11 @@ check('SVart sends only after all six tracks finished and the guide is quiet, th
   });
   vm.runInContext(source(svartRoot,'tour.js'),c);
   vm.runInContext('enterPlace=()=>{tourState().placeAt=millis();}; ensureTourAudio=()=>{}; sendToTower=()=>{tourState().sendAt=millis();recordSend();}; startTour();',c);
-  for (let k=0;k<5;k++) { vm.runInContext(`tourState().completed.push(${k}); updateTour()`,c); assert.equal(sends,0,'sent before six tracks'); }
-  busy=true; vm.runInContext('tourState().completed.push(5); updateTour()',c); assert.equal(sends,0,'sent while guide speaks');
-  busy=false; vm.runInContext('updateTour(); updateTour()',c); assert.equal(sends,1);
+  // 12/06: 곡을 다 들어도 바로 보내지 않음. 작가 세 곡 뒤 선택지(choiceAt)가 1분 동안 답이 없을 때만 보냄
+  for (let k=0;k<6;k++) { vm.runInContext(`tourState().completed.push(${k}); updateTour()`,c); assert.equal(sends,0,'sent without the choice'); }
+  vm.runInContext('tourState().towerReady=true; tourState().choiceAt=millis(); updateTour()',c);
+  now+=59000; vm.runInContext('updateTour()',c); assert.equal(sends,0,'sent before one minute');
+  now+=1500; vm.runInContext('updateTour(); updateTour()',c); assert.equal(sends,1,'one minute without an answer sends once');
   vm.runInContext('stopTour();startTour();',c);
   assert(hidden>=2);
   assert.equal(vm.runInContext('tourState().completed.length',c),0,'next visitor starts with no finished tracks');

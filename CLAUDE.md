@@ -236,3 +236,8 @@ config.js의 미확정 항목과 같음:
 
 ## 12/02 영어 동물 제목 관사 (Claude)
 - SVart `cloud/snailAnimal.js`에서 동기화: 영어 제목을 모음 앞 `an`으로('You're an Owl Snail!', 차민휘 님 녹음 기준), 다람쥐 소개 'in the treetops'. mobile-ux·mobile-touch·system-qc 통과.
+
+## 12/06 휴대폰 음악 크기 (Claude)
+- 원우리 작가 제보 '휴대폰 청감타워 음악이 아주 작게 나옴': 휴대폰 6곡이 약 −34 LUFS(북서울 소리 −42~−49)인데 `mobile/audio.js` 출력이 0.23배(−12.8 dB)를 더 곱해 실제 약 −47~−62 LUFS였다.
+- 6곡을 −18 LUFS·트루피크 −1.5 dBTP(리미터)·AAC 192k 48 kHz로 다시 만들었다(SVart `scripts/prepare-tower-mobile-audio.py`, 원우리는 정면 원본 WAV, 쿠빈·콜라보는 작가 마스터, 북서울 소리는 SVart 웹용 파일). 출력은 1배, 마지막에 피크 리미터(DynamicsCompressor −2 dB, 비율 20)를 둬 EQ로 올린 대역이 넘치지 않게 했다. 숫자는 Claude가 정함.
+- `tests/mobile-ux.cjs` 모의 오디오에 리미터를 더했고, `tests/system-qc.cjs`는 휴대폰 곡을 형식·길이로만 대조하고 SVart 감상 보내기 검사를 12/06 선택지 흐름(작가 세 곡 뒤 선택지, 1분 무응답이면 보냄)으로 바꿨다. 실제 휴대폰 청취는 미확인.
