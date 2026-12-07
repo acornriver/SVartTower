@@ -1,7 +1,7 @@
-/* 볼륨 (12/07 (2차) 사용자 결정, SVart와 같은 규칙): 크기 차이만 너무 두드러지지 않게 귀마다 ①에서 고른 크기(volDb, 코드 끝 숫자 0~9 = −40~0 dB)를
+/* 볼륨 (12/07 (2차) 사용자 결정, SVart와 같은 규칙. 12/07 (3차)에 ±4 → ±6 dB): 크기 차이만 너무 두드러지지 않게 귀마다 ①에서 고른 크기(volDb, 코드 끝 숫자 0~9 = −40~0 dB)를
  * 가운데 −20 dB 기준 ±4 dB로 줄여 맵핑(−40 → −4, −20 → 0, 0 → +4). SVart 감상의 '내 귀'와 같음('원래 소리' = 0).
  * 내 귀는 0 dB 그대로, 다른 귀는 (그 사람 − 나)인데 둘의 차이도 최대 ±4 dB. 한쪽 크기를 모르거나 내 귀가 없으면 0 dB */
-const EAR_VOLUME_SPREAD_DB = 4;
+const EAR_VOLUME_SPREAD_DB = 6; // 12/07 (3차) 작가 요청 '조금만 더': 4 → 6 dB (SVart와 같음, 사용자 선택)
 const earVolumeOffsetDb = (volDb) => Math.max(-1, Math.min(1, (Math.max(-40, Math.min(0, volDb)) + 20) / 20)) * EAR_VOLUME_SPREAD_DB;
 function earVolumeGains(own, other) {
   const db = (p) => (p && Number.isFinite(p.volDb) ? earVolumeOffsetDb(p.volDb) : null);

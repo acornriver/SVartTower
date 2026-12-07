@@ -30,11 +30,14 @@ function parseMobileCode(raw) {
   };
 }
 
+// SVart 감상 '내 귀'와 같이 개인 EQ를 1.5배로 (② ③ 최대 ±15 dB, ④ +4.5 dB. 12/07 (3차) 작가 요청, 사용자 선택)
+const COMPARISON_EQ_SCALE = 1.5;
 function comparisonSettings(profile) {
   const register = Object.values(EAR_REGISTER).find(value => value.id === profile.register);
+  const k = COMPARISON_EQ_SCALE;
   return [
-    { type: 'lowshelf', freq: 200, db: profileNumber(profile.lowDb, -10, 10, 0) },
-    { type: 'peaking', freq: register?.freq ?? 400, db: register ? 3 : 0 },
-    { type: 'highshelf', freq: 4000, db: profileNumber(profile.highDb, -10, 10, 0) },
+    { type: 'lowshelf', freq: 200, db: profileNumber(profile.lowDb, -10, 10, 0) * k },
+    { type: 'peaking', freq: register?.freq ?? 400, db: register ? 3 * k : 0 },
+    { type: 'highshelf', freq: 4000, db: profileNumber(profile.highDb, -10, 10, 0) * k },
   ];
 }

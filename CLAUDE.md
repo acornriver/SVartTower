@@ -252,3 +252,7 @@ config.js의 미확정 항목과 같음:
 - 사용자 결정(SVart와 같은 규칙): 크기 차이가 크면 음량 차이에만 귀가 쏠려, 귀마다 ①에서 고른 크기(−40~0 dB)를 가운데 −20 dB 기준 ±4 dB로 줄여 맵핑(−40 → −4, −20 → 0, 0 → +4). 내 귀는 0 dB 그대로, 다른 귀는 두 맵핑의 차이(최대 ±4 dB). 12/07 1차의 '그대로 차이, 위로 +12 dB까지'를 대신함 (`mobile/audio.js`의 `earVolumeOffsetDb`·`earVolumeGains`).
 - 검사: `tests/mobile-ux.cjs`(−4 / +2.7 / +1 / 양 끝 +4 dB). 실제 휴대폰 청취는 미확인.
 - 같은 날 사용자 제보: '내 귀로 듣기'를 누르면 타워에서 골라 둔 동물 귀가 지워져 다시 골라야 했음 → 슬라이더만 내 귀 쪽(0)으로 옮기고 고른 귀는 유지. 위 이름·달팽이 그림은 슬라이더가 기운 쪽(더 크게 들리는 귀)을 보여 줌(Claude가 정함, `mobile/mobile.js`). 검사 `tests/mobile-ux.cjs`.
+
+## 12/07 (3차) 귀별 크기 차이 ±6 dB, EQ 1.5배 (Claude)
+- 원우리 작가 '아까는 과했고 지금은 너무 안 남, 음량·EQ 차이 조금만 더' → 사용자 선택: SVart 감상과 같이 크기 맵핑 ±4 → ±6 dB(`mobile/audio.js`의 `EAR_VOLUME_SPREAD_DB`), 비교 EQ 1.5배(②③ 최대 ±15 dB, ④ +4.5 dB, `mobile/ear-code.js`의 `COMPARISON_EQ_SCALE`).
+- 검사: `tests/mobile-ux.cjs`(−6 / +4 / +1.5 / 양 끝 +6 dB) 등 4개 통과. 실제 휴대폰 청취는 미확인.

@@ -121,19 +121,19 @@ async function setup(search, qrRecord = ownEar) {
     mix = 0.5;
     refreshComparison();
     assert.equal(comparison.chains.own.mix.gain.value + comparison.chains.other.mix.gain.value, 1);
-    // 12/07 (2차) 볼륨: 귀마다 −40~0 dB → −4~+4 dB로 맵핑, 내 귀 0 dB, 다른 귀 = 맵핑 차이(최대 ±4 dB), 모르면 0 dB
+    // 12/07 (2차) 볼륨: 귀마다 −40~0 dB → −6~+6 dB로 맵핑(12/07 (3차), 처음엔 ±4), 내 귀 0 dB, 다른 귀 = 맵핑 차이(최대 ±4 dB), 모르면 0 dB
     const vdb = () => [comparison.chains.own.volume.gain.value, comparison.chains.other.volume.gain.value].map(g => Math.round(20 * Math.log10(g) * 10) / 10);
     assert.ok(Math.abs(parseMobileCode('AEE-CRB(14.0k/6)').profile.volDb - (-40 * (1 - 6 / 9))) < 1e-9, 'code digit 6 → volDb');
     const ownVol = own.profile.volDb = -13.3; // 클라우드 문서의 volDb
     assert.deepEqual(vdb(), [0, 0], 'other ear without volDb plays at 0 dB');
     selected.profile.volDb = ownVol - 20; refreshComparison();
-    assert.deepEqual(vdb(), [0, -4], '20 dB quieter ear → mapped −4 dB');
+    assert.deepEqual(vdb(), [0, -6], '20 dB quieter ear → mapped −6 dB');
     selected.profile.volDb = 0; refreshComparison();
-    assert.deepEqual(vdb(), [0, 2.7], 'loudest ear: +4 − (+1.34) dB');
+    assert.deepEqual(vdb(), [0, 4], 'loudest ear: +6 − (+2.01) dB');
     selected.profile.volDb = ownVol + 5; refreshComparison();
-    assert.deepEqual(vdb(), [0, 1]);
+    assert.deepEqual(vdb(), [0, 1.5]);
     own.profile.volDb = -40; selected.profile.volDb = 0; refreshComparison();
-    assert.deepEqual(vdb(), [0, 4], 'extremes differ by at most 4 dB');
+    assert.deepEqual(vdb(), [0, 6], 'extremes differ by at most 6 dB');
     own.profile.volDb = ownVol;
     assert.deepEqual(JSON.parse(JSON.stringify(earVolumeGains(null, { volDb: -30 }))), { own: 1, other: 1 }, 'no own ear → 0 dB');
     delete selected.profile.volDb; delete own.profile.volDb; refreshComparison();
