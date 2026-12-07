@@ -241,3 +241,9 @@ config.js의 미확정 항목과 같음:
 - 원우리 작가 제보 '휴대폰 청감타워 음악이 아주 작게 나옴': 휴대폰 6곡이 약 −34 LUFS(북서울 소리 −42~−49)인데 `mobile/audio.js` 출력이 0.23배(−12.8 dB)를 더 곱해 실제 약 −47~−62 LUFS였다.
 - 6곡을 −18 LUFS·트루피크 −1.5 dBTP(리미터)·AAC 192k 48 kHz로 다시 만들었다(SVart `scripts/prepare-tower-mobile-audio.py`, 원우리는 정면 원본 WAV, 쿠빈·콜라보는 작가 마스터, 북서울 소리는 SVart 웹용 파일). 출력은 1배, 마지막에 피크 리미터(DynamicsCompressor −2 dB, 비율 20)를 둬 EQ로 올린 대역이 넘치지 않게 했다. 숫자는 Claude가 정함.
 - `tests/mobile-ux.cjs` 모의 오디오에 리미터를 더했고, `tests/system-qc.cjs`는 휴대폰 곡을 형식·길이로만 대조하고 SVart 감상 보내기 검사를 12/06 선택지 흐름(작가 세 곡 뒤 선택지, 1분 무응답이면 보냄)으로 바꿨다. 실제 휴대폰 청취는 미확인.
+
+## 12/07 휴대폰 비교 슬라이더에 귀별 크기 반영 (Claude)
+- 사용자 요청으로 SVart 슬라이더 규칙과 대조. EQ(저음·고음 셸프 200 Hz/4 kHz, 음역 피크 100/400/2500 Hz +3 dB Q1, 코드 글자 ±8 dB)는 SVart `earCode.js`와 같았고, **볼륨은 반영되지 않았음**.
+- 사용자 선택 '상대 차이로 반영': 내 귀는 0 dB 그대로, 다른 귀는 두 사람이 ①에서 고른 크기 차이(`volDb`, 그 사람 − 나)만큼. 더 크게는 +12 dB까지(귀 보호, 마지막 리미터 있음), 더 작게는 그대로, 한쪽 크기를 모르거나 내 귀가 없으면 0 dB (`mobile/audio.js`의 `earVolumeGains`, 숫자는 Claude가 정함).
+- SVart의 '원래 소리' 칸은 휴대폰에 넣지 않음(사용자 선택: 휴대폰은 내 귀 ↔ 다른 귀 비교가 핵심).
+- 검사: `tests/mobile-ux.cjs`에 크기 차이·+12 상한·모를 때 0 dB, SVart `tests/e2e/qc/tower.mjs mobile-local`에 실제 브라우저 귀별 크기. 휴대폰 4개 테스트·mobile-local 통과. 실제 휴대폰 청취는 미확인.

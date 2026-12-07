@@ -1,3 +1,14 @@
+/* 볼륨 (12/07 사용자 선택 '상대 차이로 반영'): SVart 아이패드에서 '내 귀'는 ①에서 고른 크기로 들리므로, 휴대폰에서도
+ * 두 귀의 ① 크기 차이(volDb, 코드 끝 숫자 0~9 = −40~0 dB)를 들려줌. 내 귀는 0 dB 그대로, 다른 귀는 (그 사람 − 나) dB.
+ * 더 크게는 +12 dB까지만(귀 보호, 마지막 리미터도 있음), 더 작게는 그대로. 한쪽 크기를 모르거나 내 귀가 없으면 0 dB. 숫자는 Claude가 정함 */
+const EAR_VOLUME_MAX_BOOST_DB = 12;
+function earVolumeGains(own, other) {
+  const db = (p) => (p && Number.isFinite(p.volDb) ? Math.max(-40, Math.min(0, p.volDb)) : null);
+  const mine = db(own), theirs = db(other);
+  const diff = mine === null || theirs === null ? 0 : Math.min(EAR_VOLUME_MAX_BOOST_DB, theirs - mine);
+  return { own: 1, other: Math.pow(10, diff / 20) };
+}
+
 /** One media element feeds both EQ chains so switching preserves the playhead. */
 class EarComparison {
   constructor(media) {
@@ -14,11 +25,12 @@ class EarComparison {
       return filter;
     });
     const level = this.context.createGain();
+    const volume = this.context.createGain(); // 그 귀가 ①에서 고른 크기 (12/07, earVolumeGains)
     const mix = this.context.createGain();
     mix.gain.value = 0;
-    const nodes = [source, ...filters, level, mix, output];
+    const nodes = [source, ...filters, level, volume, mix, output];
     nodes.slice(0, -1).forEach((node, i) => node.connect(nodes[i + 1]));
-    return { filters, level, mix };
+    return { filters, level, volume, mix };
   }
 
   configure(own, other, mix) {
@@ -34,6 +46,8 @@ class EarComparison {
     const m = !this.own ? 1 : !this.other ? 0 : this.mix;
     const gains = { own: this.own ? 1 - m : 0, other: this.other ? m : 0 };
     for (const key of ['own', 'other']) this.chains[key].mix.gain.setTargetAtTime(gains[key], time, 0.015);
+    const volumes = earVolumeGains(this.own, this.other);
+    for (const key of ['own', 'other']) this.chains[key].volume.gain.setTargetAtTime(volumes[key], time, 0.03);
   }
 
   setFilters(chain, profile) {
