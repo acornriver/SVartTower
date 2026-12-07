@@ -63,7 +63,8 @@ function paintPreview(now) {
   if (!document.hidden && now - lastPaint >= 1000 / 24) {
     if (dialog.open && ownArt) drawArt(get('own-preview'), ownArt, now);
     if (!get('listen').hidden) {
-      const art = selectedArt || appliedOwnArt;
+      // 슬라이더가 내 귀 쪽이면 내 달팽이, 다른 귀 쪽이면 그 달팽이 (12/07 (2차): '내 귀로 듣기' 뒤에도 고른 귀를 남겨 두므로)
+      const art = selectedArt && appliedOwnArt && mix < 0.5 ? appliedOwnArt : (selectedArt || appliedOwnArt);
       if (art) drawArt(get('selected-preview'), art, now);
     }
     lastPaint = now;
@@ -147,10 +148,10 @@ dialog.addEventListener('close', () => {
   previewOwn(own);
   get('listen-own').hidden = !own;
 });
+// '내 귀로 듣기': 슬라이더를 내 귀 쪽으로만 옮김. 타워에서 골라 둔 동물 귀는 그대로 둬서 슬라이더로 바로 다시 비교할 수 있게
+// (12/07 (2차) 사용자 제보: 예전엔 고른 귀가 지워져 타워에서 다시 골라야 했음)
 get('listen-own').addEventListener('click', () => {
   if (!own) return;
-  selected = null;
-  selectedArt = null;
   mix = 0;
   dialog.close();
   refreshPicker();
@@ -209,7 +210,7 @@ function refreshComparison() {
   play.disabled = !own && !selected;
   get('enter-code').hidden = !!own;
   comparison.configure(own?.profile, selected?.profile, mix);
-  const ear = selected || own;
+  const ear = own && (!selected || mix < 0.5) ? own : (selected || own); // 지금 더 크게 들리는 쪽의 이름
   get('selected-name').textContent = ear ? earLabel(ear) : '';
   get('selected-code').textContent = ear?.code ?? '';
   const otherName = selected ? earLabel(selected) : tr('otherEar');

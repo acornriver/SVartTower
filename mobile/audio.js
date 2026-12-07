@@ -1,11 +1,12 @@
-/* 볼륨 (12/07 사용자 선택 '상대 차이로 반영'): SVart 아이패드에서 '내 귀'는 ①에서 고른 크기로 들리므로, 휴대폰에서도
- * 두 귀의 ① 크기 차이(volDb, 코드 끝 숫자 0~9 = −40~0 dB)를 들려줌. 내 귀는 0 dB 그대로, 다른 귀는 (그 사람 − 나) dB.
- * 더 크게는 +12 dB까지만(귀 보호, 마지막 리미터도 있음), 더 작게는 그대로. 한쪽 크기를 모르거나 내 귀가 없으면 0 dB. 숫자는 Claude가 정함 */
-const EAR_VOLUME_MAX_BOOST_DB = 12;
+/* 볼륨 (12/07 (2차) 사용자 결정, SVart와 같은 규칙): 크기 차이만 너무 두드러지지 않게 귀마다 ①에서 고른 크기(volDb, 코드 끝 숫자 0~9 = −40~0 dB)를
+ * 가운데 −20 dB 기준 ±4 dB로 줄여 맵핑(−40 → −4, −20 → 0, 0 → +4). SVart 감상의 '내 귀'와 같음('원래 소리' = 0).
+ * 내 귀는 0 dB 그대로, 다른 귀는 (그 사람 − 나)인데 둘의 차이도 최대 ±4 dB. 한쪽 크기를 모르거나 내 귀가 없으면 0 dB */
+const EAR_VOLUME_SPREAD_DB = 4;
+const earVolumeOffsetDb = (volDb) => Math.max(-1, Math.min(1, (Math.max(-40, Math.min(0, volDb)) + 20) / 20)) * EAR_VOLUME_SPREAD_DB;
 function earVolumeGains(own, other) {
-  const db = (p) => (p && Number.isFinite(p.volDb) ? Math.max(-40, Math.min(0, p.volDb)) : null);
+  const db = (p) => (p && Number.isFinite(p.volDb) ? earVolumeOffsetDb(p.volDb) : null);
   const mine = db(own), theirs = db(other);
-  const diff = mine === null || theirs === null ? 0 : Math.min(EAR_VOLUME_MAX_BOOST_DB, theirs - mine);
+  const diff = mine === null || theirs === null ? 0 : Math.max(-EAR_VOLUME_SPREAD_DB, Math.min(EAR_VOLUME_SPREAD_DB, theirs - mine));
   return { own: 1, other: Math.pow(10, diff / 20) };
 }
 
