@@ -171,7 +171,7 @@ config.js의 미확정 항목과 같음:
 
 ## 11/24 저사양 모드 `?lite=1` (Claude, `low-spec` 브랜치)
 - 작가님 맥(macOS Mojave, 맥북 프로 13 인텔 i5 2.8GHz, 8GB)에서 `/wall/`이 약 5fps. 원인은 달팽이 그림을 100ms마다 다시 그리는 비용(타워에 붙이는 순간 그려져서 측정상 `drawImage`에 잡힘)과 레티나 2배 화면.
-- `/wall/?lite=1`: 화면 배율 1, 달팽이 움직임을 16장(150ms 간격)만 한 번 그려 두고 앞뒤로 되풀이(`SNAIL_PERF.loopFrames`), 빛 번짐을 shadowBlur 대신 넓은 반투명 선, 달팽이 발밑 둥근 빛 끔, 잎의 가장 넓은 번짐 선 끔, 최대 40마리. 기본 주소(`?lite` 없음)는 예전과 같다.
+- `/wall/?lite=1`: 화면 배율 1, 달팽이 움직임을 16장(150ms 간격)만 한 번 그려 두고 앞뒤로 되풀이(`SNAIL_PERF.loopFrames`), 빛 번짐을 shadowBlur 대신 넓은 반투명 선, 달팽이 발밑 둥근 빛 끔, 잎의 가장 넓은 번짐 선 끔, 최대 40마리. 기본 주소(`?lite` 없음)는 예전과 같다. **→ 12/08부터 TV는 저사양 모드가 기본**(아래 12/08 절).
 - 하나씩 바꿔 보기: `?dpr=1|2 &halo=0|1|2 &wideglow=0|1 &loop=0|16 &spritems=150 &blur=0|1 &max=40 &blend=screen|lighter|source-over`.
 - 측정 도구 `tools/perf/bench.mjs`(헤드리스 Chrome, GPU 끄고 CPU 2.5배 느리게 = 원래 코드가 작가님 맥과 비슷한 4fps). 실제 데이터 34마리 기준 4.4fps → 30fps. 실제 작가님 맥에서는 미확인.
 
@@ -256,3 +256,8 @@ config.js의 미확정 항목과 같음:
 ## 12/07 (3차) 귀별 크기 차이 ±6 dB, EQ 1.5배 (Claude)
 - 원우리 작가 '아까는 과했고 지금은 너무 안 남, 음량·EQ 차이 조금만 더' → 사용자 선택: SVart 감상과 같이 크기 맵핑 ±4 → ±6 dB(`mobile/audio.js`의 `EAR_VOLUME_SPREAD_DB`), 비교 EQ 1.5배(②③ 최대 ±15 dB, ④ +4.5 dB, `mobile/ear-code.js`의 `COMPARISON_EQ_SCALE`).
 - 검사: `tests/mobile-ux.cjs`(−6 / +4 / +1.5 / 양 끝 +6 dB) 등 4개 통과. 실제 휴대폰 청취는 미확인.
+
+## 12/08 TV 저사양 모드 기본 (Claude)
+- 사용자 지시: TV `/wall/`은 주소에 아무것도 없어도 저사양 모드(`tower.js`의 `PERF`). 예전 모양은 `/wall/?lite=0`. 작가님이 `/wall/?lite=1`을 북마크해 두어 그 주소도 그대로 저사양 모드로 열림(지우지 말 것, 작가 요청).
+- 휴대폰 화면(루트)은 예전처럼 `?lite=1`일 때만(같은 `tower.js`를 쓰므로 경로로 나눔, `/wall/`에서만 기본 켬. 휴대폰은 `mobile/tower-view.js`가 따로 가볍게 맞춤, 겹침 방식 `screen` 그대로). Claude가 정함.
+- 확인(로컬 헤드리스): `/wall/`·`/wall/?lite=1` 저사양, `/wall/?lite=0` 예전, `/` 휴대폰 예전과 같음, 콘솔 오류 없음. 실제 TV 맥에서는 미확인.

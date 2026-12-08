@@ -55,11 +55,14 @@ const CFG = {
   TEXT_SCALE: 1.6,           // TV 글자 크기 배율 (화면 높이 1080 기준). 11/24 사용자: TV에서 글자가 너무 작음
 };
 
-// 저사양 모드 (?lite=1): 오래된 맥에서 달팽이를 타워에 붙이는 비용을 줄인다.
+// 저사양 모드: 오래된 맥에서 달팽이를 타워에 붙이는 비용을 줄인다.
+// 12/08 사용자 지시: TV(/wall/)는 저사양 모드가 기본, ?lite=0이면 예전 모양. 휴대폰 화면은 예전처럼 ?lite=1일 때만
+// (휴대폰은 mobile/tower-view.js가 따로 가볍게 맞춤).
 // 각 값은 주소로 따로 바꿔 볼 수 있다: ?blend=screen|lighter|source-over  ?dpr=1|2  ?max=40
 const PERF = (() => {
   const q = new URLSearchParams(location.search);
-  const lite = q.get('lite') === '1';
+  const onWall = /\/wall(\/|$)/.test(location.pathname);
+  const lite = q.has('lite') ? q.get('lite') !== '0' : onWall;
   const num = (k, d) => (q.has(k) && Number.isFinite(+q.get(k)) ? +q.get(k) : d);
   return {
     LITE: lite,
