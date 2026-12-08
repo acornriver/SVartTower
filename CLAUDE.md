@@ -261,3 +261,6 @@ config.js의 미확정 항목과 같음:
 - 사용자 지시: TV `/wall/`은 주소에 아무것도 없어도 저사양 모드(`tower.js`의 `PERF`). 예전 모양은 `/wall/?lite=0`. 작가님이 `/wall/?lite=1`을 북마크해 두어 그 주소도 그대로 저사양 모드로 열림(지우지 말 것, 작가 요청).
 - 휴대폰 화면(루트)은 예전처럼 `?lite=1`일 때만(같은 `tower.js`를 쓰므로 경로로 나눔, `/wall/`에서만 기본 켬. 휴대폰은 `mobile/tower-view.js`가 따로 가볍게 맞춤, 겹침 방식 `screen` 그대로). Claude가 정함.
 - 확인(로컬 헤드리스): `/wall/`·`/wall/?lite=1` 저사양, `/wall/?lite=0` 예전, `/` 휴대폰 예전과 같음, 콘솔 오류 없음. 실제 TV 맥에서는 미확인.
+
+## 12/08 `backup` 브랜치 = 가장 안전한 백업 (Claude)
+- 사용자 지시: 그날 배포본 `8ae4ad8`(TV 저사양 기본)을 `backup` 브랜치로 보관. 문제가 생기면 이 판으로 되돌림(`git push origin backup:tower-visual`, 사용자 확인 뒤). 손대지 않음. SVart도 같은 이름 `backup` = `ee4e462`.
