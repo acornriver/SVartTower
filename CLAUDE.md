@@ -267,4 +267,5 @@ config.js의 미확정 항목과 같음:
 
 ## 12/10 동물 고르기 바꿈 (SVart에서 동기화, Claude)
 - 작가 요청 '하마 귀만 나온다': `cloud/snailAnimal.js`가 맞는 동물을 모두 모아 그중 하나를 청감 코드로 정해지는 랜덤으로 고름(사용자 선택). 같은 코드는 언제나 같은 동물. 이미 저장된 달팽이도 휴대폰·타워에서 동물이 바뀔 수 있음. 규칙을 바꾸면 SVart와 함께 배포할 것.
+- **allearsare.love 앞의 Cloudflare가 .js를 최대 4시간 캐시함**(HTML은 캐시 안 함). 그래서 `index.html`·`wall/index.html`에서 `snailAnimal.js?v=20261210`처럼 버전을 붙임. 바로 반영돼야 하는 .js를 바꾸면 이 값을 올리거나 새로 붙일 것.
 - `tests/system-qc.cjs`의 '1분 무응답이면 자동 보내기' 검사를 지금 동작(버튼으로만)으로 고침. `mobile-ux`·`feed-recovery`·`system-qc`는 `node --experimental-vm-modules`로 돌림.
