@@ -264,3 +264,7 @@ config.js의 미확정 항목과 같음:
 
 ## 12/08 `backup` 브랜치 = 가장 안전한 백업 (Claude)
 - 사용자 지시: 그날 배포본 `8ae4ad8`(TV 저사양 기본)을 `backup` 브랜치로 보관. 문제가 생기면 이 판으로 되돌림(`git push origin backup:tower-visual`, 사용자 확인 뒤). 손대지 않음. SVart도 같은 이름 `backup` = `ee4e462`.
+
+## 12/10 동물 고르기 바꿈 (SVart에서 동기화, Claude)
+- 작가 요청 '하마 귀만 나온다': `cloud/snailAnimal.js`가 맞는 동물을 모두 모아 그중 하나를 청감 코드로 정해지는 랜덤으로 고름(사용자 선택). 같은 코드는 언제나 같은 동물. 이미 저장된 달팽이도 휴대폰·타워에서 동물이 바뀔 수 있음. 규칙을 바꾸면 SVart와 함께 배포할 것.
+- `tests/system-qc.cjs`의 '1분 무응답이면 자동 보내기' 검사를 지금 동작(버튼으로만)으로 고침. `mobile-ux`·`feed-recovery`·`system-qc`는 `node --experimental-vm-modules`로 돌림.

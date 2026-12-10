@@ -130,8 +130,8 @@ check('removed pending focus target is never promoted into TV display', () => {
   `,c);
 });
 
-check('SVart sends only after the three-track choice goes unanswered for a minute, then resets', () => {
-  // 12/02 여섯 곡 자동 전송 → 12/06 작가 세 곡 뒤 선택지(보내기/계속 감상), 무응답 1분이면 보냄
+check('SVart never sends by itself while the three-track choice is open, then resets', () => {
+  // 12/02 여섯 곡 자동 전송 → 12/06 작가 세 곡 뒤 선택지(보내기/계속 감상), 무응답 1분이면 보냄 → 12/07 (3차) 반드시 버튼으로만 보냄
   let now=0, busy=false, sends=0, hidden=0;
   const c=vm.createContext({
     window:{GlobalState:{currentStage:'MUSIC',tour:{},psychoProfile:{}}},
@@ -141,11 +141,11 @@ check('SVart sends only after the three-track choice goes unanswered for a minut
   });
   vm.runInContext(source(svartRoot,'tour.js'),c);
   vm.runInContext('enterPlace=()=>{tourState().placeAt=millis();}; ensureTourAudio=()=>{}; sendToTower=()=>{tourState().sendAt=millis();recordSend();}; startTour();',c);
-  // 12/06: 곡을 다 들어도 바로 보내지 않음. 작가 세 곡 뒤 선택지(choiceAt)가 1분 동안 답이 없을 때만 보냄
+  // 12/06: 곡을 다 들어도 바로 보내지 않음. 선택지(choiceAt)를 두고 오래 있어도 보내지 않음
   for (let k=0;k<6;k++) { vm.runInContext(`tourState().completed.push(${k}); updateTour()`,c); assert.equal(sends,0,'sent without the choice'); }
   vm.runInContext('tourState().towerReady=true; tourState().choiceAt=millis(); updateTour()',c);
   now+=59000; vm.runInContext('updateTour()',c); assert.equal(sends,0,'sent before one minute');
-  now+=1500; vm.runInContext('updateTour(); updateTour()',c); assert.equal(sends,1,'one minute without an answer sends once');
+  now+=600000; vm.runInContext('updateTour(); updateTour()',c); assert.equal(sends,0,'sent without pressing the button');
   vm.runInContext('stopTour();startTour();',c);
   assert(hidden>=2);
   assert.equal(vm.runInContext('tourState().completed.length',c),0,'next visitor starts with no finished tracks');
